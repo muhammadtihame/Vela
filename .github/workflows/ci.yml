@@ -20,11 +20,11 @@ jobs:
       - name: Install backend dependencies
         run: pip install "./backend[dev]"
       - name: Lint (ruff)
-        run: ruff check backend/app tests
+        run: ruff check --config backend/pyproject.toml backend/app tests
       - name: Typecheck (mypy)
-        run: mypy backend/app
+        run: mypy --config-file backend/pyproject.toml backend/app
       - name: Run backend tests
-        run: PYTHONPATH=backend pytest tests -v
+        run: PYTHONPATH=backend pytest -c backend/pyproject.toml tests -v
 
   mobile-and-types:
     runs-on: ubuntu-latest

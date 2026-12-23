@@ -9,12 +9,12 @@ if [[ -f ".venv/bin/activate" ]]; then
 fi
 
 if [[ "${1:-}" == "--backend-only" ]]; then
-  PYTHONPATH=backend pytest tests -v
+  PYTHONPATH=backend pytest -c backend/pyproject.toml tests -v
   exit 0
 fi
 
 echo "==> Running backend tests..."
-PYTHONPATH=backend pytest tests -v
+PYTHONPATH=backend pytest -c backend/pyproject.toml tests -v
 
 echo "==> Typechecking shared types & mobile..."
 npm run typecheck:types
