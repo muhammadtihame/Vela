@@ -1,0 +1,3 @@
+-keep class ai.vela.mobile.** { *; }
+-keepattributes *Annotation*
+-dontwarn okhttp3.**

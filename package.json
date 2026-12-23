@@ -1,0 +1,22 @@
+{
+  "name": "vela-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vela — Cross-Platform Multimodal AI Mobile Agent",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:types": "npm --workspace=@vela/shared-types run build",
+    "typecheck:types": "npm --workspace=@vela/shared-types run typecheck",
+    "typecheck:mobile": "npm --workspace=@vela/mobile run typecheck",
+    "test:mobile": "npm --workspace=@vela/mobile test",
+    "test:backend": "bash scripts/test_all.sh --backend-only",
+    "test": "npm run typecheck:types && npm run typecheck:mobile && npm run test:mobile",
+    "benchmark:frames": "python3 scripts/benchmark_frames.py"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

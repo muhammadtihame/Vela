@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vela</string>
+    <string name="accessibility_service_label">Vela Assistant Actions</string>
+    <string name="accessibility_service_description">Allows Vela to inspect visible UI elements (excluding password fields) and perform user-approved taps, scrolls, and text entry when explicitly requested.</string>
+    <string name="capture_notification_channel">Vela Screen Sharing</string>
+    <string name="capture_notification_title">Vela is viewing your screen</string>
+    <string name="capture_notification_text">Tap Stop to immediately end screen sharing.</string>
+</resources>
