@@ -1,0 +1,105 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/shared-types/**"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools build-tools;35.0.0 platforms;android-35 ndk;26.1.10909125 cmake;3.22.1"
+
+      - name: Set up Gradle 8.8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.8"
+
+      - name: Install JS dependencies & build shared types
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:types
+
+      - name: Bundle standalone Android JS
+        working-directory: apps/mobile
+        run: |
+          mkdir -p android/app/src/main/assets android/app/src/main/res
+          npx react-native bundle \
+            --platform android \
+            --dev false \
+            --entry-file index.js \
+            --bundle-output android/app/src/main/assets/index.android.bundle \
+            --assets-dest android/app/src/main/res/
+
+      - name: Generate debug keystore
+        run: |
+          keytool -genkeypair -v -storetype PKCS12 \
+            -keystore apps/mobile/android/app/debug.keystore \
+            -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build Debug APK
+        working-directory: apps/mobile/android
+        run: gradle assembleDebug --no-daemon
+
+      - name: Prepare APK & checksum
+        id: apk
+        run: |
+          cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk Vela-v1.0.0-debug.apk
+          SHA256=$(sha256sum Vela-v1.0.0-debug.apk | awk '{print $1}')
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          ls -lh Vela-v1.0.0-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vela-v1.0.0-debug-apk
+          path: Vela-v1.0.0-debug.apk
+          retention-days: 90
+
+      - name: Publish GitHub pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-debug
+          name: "Vela v1.0.0-debug (Android APK)"
+          prerelease: true
+          make_latest: "false"
+          files: Vela-v1.0.0-debug.apk
+          body: |
+            Standalone Android debug build of **Vela** (`ai.vela.mobile`), built automatically by GitHub Actions.
+
+            ### Details
+            - **Package**: `ai.vela.mobile` (`versionName=1.0.0`, `versionCode=1`, `targetSdkVersion=35`)
+            - **ABIs**: `arm64-v8a`, `armeabi-v7a`
+            - **Signing**: Debug keystore (APK Signature Scheme v2)
+            - **SHA-256**: `${{ steps.apk.outputs.sha256 }}`
+
+            ### Install & Configure
+            - Enable installing unknown apps on your Android device and open `Vela-v1.0.0-debug.apk`.
+            - Set your backend API URL under **Profile → Backend API URL** (defaults to `http://10.0.2.2:8000/api/v1` for the Android emulator).
+            - See [`docs/ANDROID_SETUP.md`](https://github.com/muhammadtihame/Vela/blob/main/docs/ANDROID_SETUP.md) for MediaProjection & Accessibility setup.

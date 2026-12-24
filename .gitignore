@@ -32,6 +32,7 @@ apps/mobile/android/app/build/
 apps/mobile/android/build/
 apps/mobile/android/local.properties
 apps/mobile/android/app/src/main/assets/index.android.bundle
+apps/mobile/android/app/src/main/res/drawable-*/__node_modules_*
 apps/mobile/ios/Pods/
 apps/mobile/ios/build/
 apps/mobile/ios/*.xcworkspace/xcuserdata/
