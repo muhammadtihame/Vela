@@ -1,2 +1,9 @@
 rootProject.name = 'Vela'
+
 include ':app'
+
+include ':react-native-safe-area-context'
+project(':react-native-safe-area-context').projectDir = new File(rootDir, '../../../node_modules/react-native-safe-area-context/android')
+
+include ':react-native-screens'
+project(':react-native-screens').projectDir = new File(rootDir, '../../../node_modules/react-native-screens/android')
