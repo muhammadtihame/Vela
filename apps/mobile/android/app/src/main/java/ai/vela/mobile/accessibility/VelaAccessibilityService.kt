@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.os.Bundle
+import android.view.accessibility.AccessibilityWindowInfo
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.concurrent.atomic.AtomicBoolean
@@ -13,6 +14,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Sensitive password inputs are always flagged and never exposed to the model.
  */
 class VelaAccessibilityService : AccessibilityService() {
+    private var taskController: CrossAppTaskController? = null
+
     companion object {
         @Volatile
         var instance: VelaAccessibilityService? = null
@@ -38,17 +41,39 @@ class VelaAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        taskController?.stop()
+        taskController = null
         instance = null
         sensitiveFocused.set(false)
         super.onDestroy()
     }
 
+    fun startTaskControl(sessionId: String, token: String, apiBaseUrl: String) {
+        taskController?.stop()
+        taskController = CrossAppTaskController(this, sessionId, token, apiBaseUrl).also {
+            it.show()
+        }
+    }
+
+    fun stopTaskControl() {
+        taskController?.stop()
+        taskController = null
+    }
+
+    fun targetApplicationRoot(): AccessibilityNodeInfo? {
+        for (window in windows) {
+            if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            val root = window.root ?: continue
+            if (root.packageName?.toString() != packageName) return root
+        }
+        return null
+    }
+
+    fun getUiTree() = NodeTreeInspector.snapshot(targetApplicationRoot())
+
     fun performTap(target: String?, x: Float?, y: Float?): Boolean {
         if (!target.isNullOrBlank()) {
-            val node = NodeTreeInspector.findNodeByQuery(rootInActiveWindow, target)
-            if (node != null && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-                return true
-            }
+            if (performNodeAction(target, AccessibilityNodeInfo.ACTION_CLICK)) return true
         }
         if (x != null && y != null) {
             val path = Path().apply { moveTo(x, y) }
@@ -60,15 +85,23 @@ class VelaAccessibilityService : AccessibilityService() {
 
     fun performLongPress(target: String?, x: Float?, y: Float?): Boolean {
         if (!target.isNullOrBlank()) {
-            val node = NodeTreeInspector.findNodeByQuery(rootInActiveWindow, target)
-            if (node != null && node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)) {
-                return true
-            }
+            if (performNodeAction(target, AccessibilityNodeInfo.ACTION_LONG_CLICK)) return true
         }
         if (x != null && y != null) {
             val path = Path().apply { moveTo(x, y) }
             val stroke = GestureDescription.StrokeDescription(path, 0, 650)
             return dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+        }
+        return false
+    }
+
+    private fun performNodeAction(target: String, action: Int): Boolean {
+        var node = NodeTreeInspector.findNodeByQuery(targetApplicationRoot(), target)
+        var depth = 0
+        while (node != null && depth < 6) {
+            if (node.performAction(action)) return true
+            node = node.parent
+            depth += 1
         }
         return false
     }
@@ -92,7 +125,7 @@ class VelaAccessibilityService : AccessibilityService() {
     }
 
     fun performTypeText(target: String?, text: String): Boolean {
-        val root = rootInActiveWindow ?: return false
+        val root = targetApplicationRoot() ?: return false
         val node = if (!target.isNullOrBlank()) {
             NodeTreeInspector.findNodeByQuery(root, target)
         } else {

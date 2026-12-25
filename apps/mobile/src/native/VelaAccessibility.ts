@@ -4,6 +4,10 @@ import type { AccessibilityNodeSnapshot, ActionExecutionResult } from "@vela/sha
 interface AccessibilityNativeInterface {
   isServiceEnabled(): Promise<boolean>;
   openAccessibilitySettings(): Promise<void>;
+  canDrawOverlays(): Promise<boolean>;
+  openOverlaySettings(): Promise<void>;
+  startTaskControl(sessionId: string, token: string, apiBaseUrl: string): Promise<void>;
+  stopTaskControl(): Promise<void>;
   getUiTree(): Promise<AccessibilityNodeSnapshot[]>;
   tap(target: string | null, x: number | null, y: number | null): Promise<ActionExecutionResult>;
   longPress(target: string | null, x: number | null, y: number | null): Promise<ActionExecutionResult>;
@@ -29,6 +33,32 @@ export const VelaAccessibility = {
   async openAccessibilitySettings(): Promise<void> {
     if (Platform.OS === "android" && Native) {
       await Native.openAccessibilitySettings();
+    }
+  },
+
+  async canDrawOverlays(): Promise<boolean> {
+    if (Platform.OS !== "android" || !Native) {
+      return false;
+    }
+    return Native.canDrawOverlays();
+  },
+
+  async openOverlaySettings(): Promise<void> {
+    if (Platform.OS === "android" && Native) {
+      await Native.openOverlaySettings();
+    }
+  },
+
+  async startTaskControl(sessionId: string, token: string, apiBaseUrl: string): Promise<void> {
+    if (Platform.OS !== "android" || !Native) {
+      throw new Error("Cross-app task control is only available in the Android app.");
+    }
+    await Native.startTaskControl(sessionId, token, apiBaseUrl);
+  },
+
+  async stopTaskControl(): Promise<void> {
+    if (Platform.OS === "android" && Native) {
+      await Native.stopTaskControl();
     }
   },
 

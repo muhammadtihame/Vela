@@ -2,6 +2,8 @@ package ai.vela.mobile.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
@@ -39,13 +41,53 @@ class VelaAccessibilityModule(private val reactContext: ReactApplicationContext)
     }
 
     @ReactMethod
+    fun canDrawOverlays(promise: Promise) {
+        promise.resolve(Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(reactContext))
+    }
+
+    @ReactMethod
+    fun openOverlaySettings(promise: Promise) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:${reactContext.packageName}")
+            ).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            reactContext.startActivity(intent)
+        }
+        promise.resolve(null)
+    }
+
+    @ReactMethod
+    fun startTaskControl(sessionId: String, token: String, apiBaseUrl: String, promise: Promise) {
+        val service = VelaAccessibilityService.instance
+        if (service == null) {
+            promise.reject("ACCESSIBILITY_DISABLED", "Enable Vela Accessibility in Android settings first.")
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(reactContext)) {
+            promise.reject("OVERLAY_PERMISSION", "Allow Vela to display over other apps first.")
+            return
+        }
+        service.startTaskControl(sessionId, token, apiBaseUrl)
+        promise.resolve(null)
+    }
+
+    @ReactMethod
+    fun stopTaskControl(promise: Promise) {
+        VelaAccessibilityService.instance?.stopTaskControl()
+        promise.resolve(null)
+    }
+
+    @ReactMethod
     fun getUiTree(promise: Promise) {
         val svc = VelaAccessibilityService.instance
         if (svc == null) {
             promise.resolve(Arguments.createArray())
             return
         }
-        promise.resolve(NodeTreeInspector.snapshot(svc.rootInActiveWindow))
+        promise.resolve(svc.getUiTree())
     }
 
     @ReactMethod

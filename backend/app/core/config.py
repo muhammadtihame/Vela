@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     gemini_vision_model: str = "gemini-2.0-flash"
     gemini_reasoning_model: str = "gemini-2.5-pro"
 
+    # Sarvam
+    sarvam_api_key: str = ""
+    sarvam_reasoning_model: str = "deepseekv4.1-flash-1214"
+
     # Local OpenAI-Compatible Inference
     local_ai_enabled: bool = False
     local_ai_base_url: str = "http://localhost:11434/v1"

@@ -125,6 +125,8 @@ export const apiClient = {
 
   async createSession(input: {
     strategy?: ExecutionStrategy;
+    visionProvider?: string;
+    reasoningProvider?: string;
     screenSharingConsent: boolean;
     microphoneConsent: boolean;
   }): Promise<SessionRecord> {
@@ -132,6 +134,8 @@ export const apiClient = {
       method: "POST",
       body: JSON.stringify({
         strategy: input.strategy,
+        vision_provider: input.visionProvider,
+        reasoning_provider: input.reasoningProvider,
         screen_sharing_consent: input.screenSharingConsent,
         microphone_consent: input.microphoneConsent,
       }),

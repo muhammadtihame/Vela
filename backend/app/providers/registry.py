@@ -16,6 +16,7 @@ from app.providers.local.reasoning import LocalReasoningProvider
 from app.providers.local.vision import LocalVisionProvider
 from app.providers.openai.realtime import OpenAIRealtimeProvider
 from app.providers.openai.vision import OpenAIReasoningProvider, OpenAIVisionProvider
+from app.providers.sarvam import SarvamReasoningProvider
 from app.schemas.providers import ProviderInfo
 
 
@@ -53,6 +54,10 @@ class ProviderRegistry:
             ),
         }
         self.reasoning: dict[str, ReasoningProvider] = {
+            "sarvam": SarvamReasoningProvider(
+                api_key=settings.sarvam_api_key,
+                model=settings.sarvam_reasoning_model,
+            ),
             "google": GeminiReasoningProvider(
                 api_key=settings.gemini_api_key,
                 base_url=settings.gemini_base_url,
@@ -180,6 +185,7 @@ class ProviderRegistry:
     ) -> ReasoningProvider:
         candidates = [
             preferred or self.settings.default_reasoning_provider,
+            "sarvam",
             "openai",
             "google",
             "local",

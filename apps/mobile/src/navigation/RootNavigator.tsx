@@ -12,11 +12,13 @@ import { MemorySettingsScreen } from "../screens/MemorySettingsScreen";
 import { ProviderSettingsScreen } from "../screens/ProviderSettingsScreen";
 import { PrivacyPermissionsScreen } from "../screens/PrivacyPermissionsScreen";
 import { ProfileSettingsScreen } from "../screens/ProfileSettingsScreen";
+import { TaskControlScreen } from "../screens/TaskControlScreen";
 
 export type RootStackParamList = {
   Welcome: undefined;
   MainTabs: undefined;
   LiveConversation: undefined;
+  TaskControl: undefined;
   ScreenPermission: undefined;
   MemorySettings: undefined;
   ProviderSettings: undefined;
@@ -62,6 +64,7 @@ export function RootNavigator(): React.JSX.Element {
         <>
           <Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} />
           <Stack.Screen name="LiveConversation" component={LiveConversationScreen} options={{ title: "Live" }} />
+          <Stack.Screen name="TaskControl" component={TaskControlScreen} options={{ title: "Cross-app actions" }} />
           <Stack.Screen name="ScreenPermission" component={ScreenPermissionScreen} options={{ title: "Screen Share" }} />
           <Stack.Screen name="MemorySettings" component={MemorySettingsScreen} options={{ title: "Memory" }} />
           <Stack.Screen name="ProviderSettings" component={ProviderSettingsScreen} options={{ title: "AI Providers" }} />

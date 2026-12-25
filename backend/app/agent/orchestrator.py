@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -33,6 +34,13 @@ EXECUTABLE_ACTIONS = {
     "fill_personal_information",
     "navigate",
     "open_url",
+}
+NON_EXECUTABLE_ACTIONS = {
+    "inspect_screen",
+    "identify_form_fields",
+    "verify_fields",
+    "ask_confirmation",
+    "finish",
 }
 
 
@@ -66,7 +74,9 @@ class AgentOrchestrator:
         # 1. OBSERVE + PROMPT-INJECTION GUARD
         combined_screen = screen_context or session.last_screen_summary or ""
         if ui_tree:
-            combined_screen += f"\nVisible UI elements count: {len(ui_tree)}"
+            combined_screen += "\nVisible UI tree:\n" + json.dumps(
+                ui_tree[:120], ensure_ascii=False, separators=(",", ":")
+            )
         guard = inspect_screen_content(combined_screen)
 
         if guard.injection_detected:
@@ -89,6 +99,22 @@ class AgentOrchestrator:
             reasoning_provider=reasoning_provider,
             max_steps=self.settings.agent_max_steps,
         )
+
+        unsupported_steps = [
+            step.action
+            for step in plan.steps
+            if step.action not in EXECUTABLE_ACTIONS and step.action not in NON_EXECUTABLE_ACTIONS
+        ]
+        if unsupported_steps:
+            return AgentExecuteResponse(
+                session_id=session.id,
+                plan=plan,
+                next_action=None,
+                requires_confirmation=False,
+                status="blocked",
+                message=f"Unsupported planned action: {unsupported_steps[0]}",
+                prompt_injection_warnings=guard.warnings,
+            )
 
         # 3. SELECT FIRST EXECUTABLE STEP & CHECK POLICY
         first_exec_step = next(

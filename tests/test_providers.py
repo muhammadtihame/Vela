@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from httpx import AsyncClient
 
+from app.agent.tool_router import build_mobile_action
 from app.core.config import Settings
 from app.core.telemetry import estimate_cost_per_hour, estimate_usage_cost
 from app.providers.base import ProviderUnavailableError
@@ -41,3 +42,14 @@ def test_cost_estimation_model() -> None:
     assert float(g["total_per_hour_usd"]) < float(o["total_per_hour_usd"])
     assert float(loc["total_per_hour_usd"]) == 0.0
     assert estimate_usage_cost("google", audio_input_seconds=60, frames_processed=10) > 0
+
+
+def test_unknown_mobile_action_is_not_converted_to_tap() -> None:
+    with pytest.raises(ValueError, match="Unsupported mobile action"):
+        build_mobile_action("unknown", platform="android")
+
+
+def test_scroll_value_becomes_mobile_scroll_direction() -> None:
+    action = build_mobile_action("scroll", platform="android", value="up")
+
+    assert action.payload["direction"] == "up"

@@ -17,6 +17,7 @@ export function HomeScreen(): React.JSX.Element {
   const micActive = useSessionStore((s) => s.microphoneActive);
 
   const quickLinks: Array<{ label: string; subtitle: string; route: keyof RootStackParamList }> = [
+    { label: "Cross-app actions", subtitle: "Control accessible screens with Vela", route: "TaskControl" },
     { label: "Screen Share Setup", subtitle: "Consent & OS permissions", route: "ScreenPermission" },
     { label: "Memory Controls", subtitle: "Review, add, or delete facts", route: "MemorySettings" },
     { label: "AI Providers", subtitle: "Gemini, OpenAI, or Local", route: "ProviderSettings" },

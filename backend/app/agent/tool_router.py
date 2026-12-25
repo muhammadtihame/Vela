@@ -68,8 +68,10 @@ def build_mobile_action(
         payload["value"] = value
     if coordinates is not None:
         payload["coordinates"] = coordinates
-    if scroll_direction is not None:
-        payload["direction"] = scroll_direction
+    if normalized_type == "scroll":
+        direction = scroll_direction or value
+        if direction is not None:
+            payload["direction"] = direction
 
     ios_supported = normalized_type not in ANDROID_ONLY_ACTIONS
     platform_support: dict[str, Any] = {
@@ -108,4 +110,7 @@ def _normalize_action_type(raw: str) -> str:
         "navigate": "navigate",
         "open_url": "open_url",
     }
-    return mapping.get(raw, "tap")
+    try:
+        return mapping[raw]
+    except KeyError as exc:
+        raise ValueError(f"Unsupported mobile action '{raw}'.") from exc
